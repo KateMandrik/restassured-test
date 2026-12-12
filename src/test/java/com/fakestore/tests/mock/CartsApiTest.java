@@ -17,36 +17,16 @@ import org.junit.jupiter.api.Test;
 class CartsApiTest extends BaseWireMockTest {
 
     @Test
-    @Story("Получение списка корзин")
-    @DisplayName("GET /carts возвращает список корзин")
-    void shouldReturnAllCarts() {
-        steps.carts.arrangeAllCartsStub();
-        Cart[] carts = steps.carts.getAllCarts();
-        steps.carts.assertFirstCart(carts);
+    @Story("Классы эквивалентности — чтение")
+    @DisplayName("Carts: чтение списка и выборка по userId")
+    void cartReadEquivalenceClass() {
+        steps.carts.verifyCartReadEquivalence();
     }
 
     @Test
-    @Story("Корзины пользователя")
-    @DisplayName("GET /carts/user/{userId} возвращает корзины конкретного пользователя")
-    void shouldReturnCartsForSpecificUser() {
-        steps.carts.arrangeCartsByUserStub();
-        steps.carts.getCartsByUser2();
-    }
-
-    @Test
-    @Story("Создание корзины")
-    @DisplayName("POST /carts создаёт корзину с массивом товаров")
-    void shouldCreateNewCart(@TestData("testdata/carts/create-cart-request.json") Cart requestCart) {
-        steps.carts.arrangeCreateCartStub();
-        Cart created = steps.carts.createCart(requestCart);
-        steps.carts.assertCreatedCart(created);
-    }
-
-    @Test
-    @Story("Удаление корзины")
-    @DisplayName("DELETE /carts/6 удаляет корзину")
-    void shouldDeleteCart() {
-        steps.carts.arrangeDeleteCartStub();
-        steps.carts.deleteCart6();
+    @Story("Изменение состояния")
+    @DisplayName("Carts: создание и удаление корзины")
+    void cartMutationEquivalenceClass(@TestData("testdata/carts/create-cart-request.json") Cart requestCart) {
+        steps.carts.verifyCartMutationEquivalence(requestCart);
     }
 }

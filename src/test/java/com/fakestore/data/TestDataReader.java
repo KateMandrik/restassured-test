@@ -2,10 +2,12 @@ package com.fakestore.data;
 
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.type.TypeFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public final class TestDataReader {
 
@@ -28,6 +30,11 @@ public final class TestDataReader {
         } catch (IOException e) {
             throw new IllegalStateException("Не удалось прочитать тестовые данные: " + classpathResource, e);
         }
+    }
+
+    public static <T> List<T> readList(String classpathResource, Class<T> elementType) {
+        JavaType listType = TypeFactory.defaultInstance().constructCollectionType(List.class, elementType);
+        return read(classpathResource, listType);
     }
 
     public static String readRaw(String classpathResource) {

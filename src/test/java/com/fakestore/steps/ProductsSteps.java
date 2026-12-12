@@ -193,4 +193,47 @@ public class ProductsSteps {
                 .time(greaterThanOrEqualTo(200L))
                 .body("message", is("Internal Server Error"));
     }
+
+    @Step("Класс эквивалентности «успешное чтение»: список, ID, категории, query-параметры")
+    public void verifyCatalogReadEquivalence(
+            List<String> expectedCategories,
+            ProductQueryParams queryParams) {
+        arrangeAllProductsStub();
+        assertAndVerifyAllProducts(getAllProducts());
+
+        arrangeProductByIdStub();
+        assertProductById(getProductById(1));
+
+        assertExpectedCategories(getCategories(), expectedCategories);
+
+        arrangeProductsWithQueryParamsStub();
+        getProductsWithQueryParams(queryParams);
+    }
+
+    @Step("Жизненный цикл CRUD товара: POST → PUT → PATCH → DELETE")
+    public void verifyProductCrudLifecycle(
+            Product newProduct,
+            Product updatePayload,
+            ProductPatchPayload patchPayload) {
+        arrangeCreateProductStub();
+        assertCreateProduct(createProduct(newProduct));
+
+        arrangeUpdateProductStubs();
+        updateProduct7(updatePayload);
+        patchProduct7(patchPayload);
+        verifyUpdateAndPatch(patchPayload);
+
+        arrangeDeleteProductStub();
+        deleteProduct6();
+    }
+
+    @Step("Негативные сценарии: граничные ID (404) и сбой сервера (500, задержка)")
+    public void verifyProductErrorAndBoundaryPartition(int... missingIds) {
+        for (int missingId : missingIds) {
+            arrangeProductNotFoundStub(missingId);
+            getMissingProduct(missingId);
+        }
+        arrangeServerErrorStub();
+        getBrokenCategoryProducts();
+    }
 }

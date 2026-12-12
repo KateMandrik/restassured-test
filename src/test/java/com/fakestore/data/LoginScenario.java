@@ -6,9 +6,27 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class LoginScenario {
 
+    private String caseName;
+    private boolean successful;
     private LoginRequest login;
     private String stubPassword;
     private String expectedToken;
+
+    public String getCaseName() {
+        return caseName;
+    }
+
+    public void setCaseName(String caseName) {
+        this.caseName = caseName;
+    }
+
+    public boolean isSuccessful() {
+        return successful;
+    }
+
+    public void setSuccessful(boolean successful) {
+        this.successful = successful;
+    }
 
     public LoginRequest getLogin() {
         return login;
@@ -32,5 +50,10 @@ public class LoginScenario {
 
     public void setExpectedToken(String expectedToken) {
         this.expectedToken = expectedToken;
+    }
+
+    @Override
+    public String toString() {
+        return caseName != null ? caseName : "login-scenario";
     }
 }

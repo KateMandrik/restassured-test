@@ -30,4 +30,10 @@ public class LiveApiSteps {
                 .statusCode(200)
                 .body("size()", greaterThanOrEqualTo(4));
     }
+
+    @Step("Дымовая проверка (happy path): каталог и категории на реальном API")
+    public void verifyLiveCatalogSmoke() {
+        getProductsFromLiveApi();
+        getCategoriesFromLiveApi();
+    }
 }

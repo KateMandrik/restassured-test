@@ -89,4 +89,20 @@ public class CartsSteps {
                 .body("id", equalTo(6));
         WireMockVerifications.verifyDelete(wireMock, "/carts/6");
     }
+
+    @Step("Класс эквивалентности «чтение корзин»: коллекция и фильтр по userId")
+    public void verifyCartReadEquivalence() {
+        arrangeAllCartsStub();
+        assertFirstCart(getAllCarts());
+        arrangeCartsByUserStub();
+        getCartsByUser2();
+    }
+
+    @Step("Изменение состояния: создание корзины и удаление")
+    public void verifyCartMutationEquivalence(Cart requestCart) {
+        arrangeCreateCartStub();
+        assertCreatedCart(createCart(requestCart));
+        arrangeDeleteCartStub();
+        deleteCart6();
+    }
 }

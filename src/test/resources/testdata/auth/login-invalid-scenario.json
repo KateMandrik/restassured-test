@@ -1,8 +1,0 @@
-{
-  "login": {
-    "username": "mor_2314",
-    "password": "wrong_password"
-  },
-  "stubPassword": "83r5^_",
-  "expectedToken": "valid-token"
-}

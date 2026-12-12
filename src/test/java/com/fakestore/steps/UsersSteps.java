@@ -64,4 +64,13 @@ public class UsersSteps {
         wireMock.verify(postRequestedFor(urlEqualTo("/users"))
                 .withRequestBody(matchingJsonPath("$.email", equalTo("alice@example.com"))));
     }
+
+    @Step("Пользователи: чтение вложенной модели и создание записи")
+    public void verifyUserReadAndCreateEquivalence(User newUser) {
+        arrangeUserByIdStub();
+        assertUserNestedFields(getUserById(1));
+        arrangeCreateUserStub();
+        createUser(newUser);
+        verifyCreateUserRequest();
+    }
 }

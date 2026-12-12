@@ -1,6 +1,7 @@
 package com.fakestore.steps;
 
 import com.fakestore.client.FakeStoreApiClient;
+import com.fakestore.data.LoginScenario;
 import com.fakestore.models.LoginRequest;
 import com.fakestore.models.LoginResponse;
 import com.fakestore.stubs.FakeStoreStubs;
@@ -50,5 +51,21 @@ public class AuthSteps {
                 .then()
                 .statusCode(401)
                 .body(is("username or password is incorrect"));
+    }
+
+    @Step("Проверяем класс эквивалентности авторизации (успех / отказ)")
+    public void verifyLoginPartition(LoginScenario scenario) {
+        arrangeLoginStubs(
+                scenario.getLogin().getUsername(),
+                scenario.getStubPassword(),
+                scenario.getExpectedToken());
+
+        if (scenario.isSuccessful()) {
+            LoginResponse response = loginValid(scenario.getLogin());
+            assertLoginSuccess(
+                    response, scenario.getExpectedToken(), scenario.getLogin().getUsername());
+        } else {
+            loginWithWrongPassword(scenario.getLogin());
+        }
     }
 }
