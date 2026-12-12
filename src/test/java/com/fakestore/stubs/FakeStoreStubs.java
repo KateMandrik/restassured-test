@@ -1,5 +1,6 @@
 package com.fakestore.stubs;
 
+import com.fakestore.data.TestDataReader;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
@@ -41,16 +42,7 @@ public final class FakeStoreStubs {
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                                {
-                                  "id": 21,
-                                  "title": "Mechanical Keyboard",
-                                  "price": 129.99,
-                                  "description": "Compact 75% mechanical keyboard",
-                                  "image": "https://fakestoreapi.com/img/keyboard.jpg",
-                                  "category": "electronics"
-                                }
-                                """)));
+                        .withBody(TestDataReader.readRaw("testdata/stubs/product-create-response.json"))));
     }
 
     public static void stubLoginSuccess(WireMockExtension wm, String username, String password, String token) {
@@ -69,6 +61,6 @@ public final class FakeStoreStubs {
                 .willReturn(aResponse()
                         .withStatus(401)
                         .withHeader("Content-Type", "text/plain; charset=utf-8")
-                        .withBody("username or password is incorrect")));
+                        .withBody(TestDataReader.readRaw("testdata/stubs/auth-unauthorized-body.txt"))));
     }
 }

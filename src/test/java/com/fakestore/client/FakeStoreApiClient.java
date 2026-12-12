@@ -4,6 +4,7 @@ import com.fakestore.models.Cart;
 import com.fakestore.models.LoginRequest;
 import com.fakestore.models.Product;
 import com.fakestore.models.User;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.filter.log.LogDetail;
 import io.restassured.http.ContentType;
@@ -23,6 +24,7 @@ public class FakeStoreApiClient {
                 .setBaseUri(baseUri)
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
+                .addFilter(new AllureRestAssured())
                 .log(LogDetail.METHOD)
                 .log(LogDetail.URI)
                 .build();

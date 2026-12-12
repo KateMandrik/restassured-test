@@ -1,0 +1,8 @@
+{
+  "login": {
+    "username": "mor_2314",
+    "password": "83r5^_"
+  },
+  "stubPassword": "83r5^_",
+  "expectedToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock-token"
+}
