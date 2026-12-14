@@ -16,30 +16,36 @@ mvn allure:serve      # отчёт Allure
 
 ```
 src/test/java/com/fakestore/
-  client/      HTTP-клиент
-  steps/       шаги с @Step (Allure, на русском)
-  helpers/     общие проверки
-  stubs/       заглушки WireMock
-  data/        @TestData и загрузка JSON
-  tests/mock/  тесты на моках
-  tests/live/  smoke на проде
+  client/         HTTP-клиент
+  steps/          атомарные шаги (@Step для Allure)
+  helpers/        проверки ответов и WireMock
+  stubs/          заглушки (пути к JSON из конфига)
+  data/           @TestDataDirectory, TestConfig, expectations
+  tests/mock/     тесты на моках
+  tests/live/     smoke на проде
 
-src/test/resources/testdata/   тестовые данные и ответы заглушек
+src/test/resources/testdata/
+  config/         ID, HTTP-коды, сообщения, пути к stub-файлам
+  cases/          JSON по имени тестового метода
+  config/         общие константы
+  stubs/          ответы WireMock
 ```
+
+## Как устроены тесты
+
+Каждый тест читается как сценарий **Arrange → Act → Assert**: в методе видны отдельные вызовы `stub*` / `get*` / `assert*`, без «чёрных ящиков» на весь кейс. Константы и ожидания — в `testdata/`, не в коде шагов.
+
+**Параметризация:** логин (`login-scenarios.json`), отсутствующие ID товаров (`test-config.json` → `products.missingIds`).
 
 ## Тестовый дизайн
 
-Сценарии сжаты без потери проверок:
-
 | Приём | Где применён |
 |--------|----------------|
-| **Классы эквивалентности** | Успешное чтение vs ошибки; валидный/невалидный логин |
-| **Граничные значения** | `GET /products/{id}` для ID 999 и 1000 (404) |
-| **CRUD / жизненный цикл** | Товары: POST → PUT → PATCH → DELETE |
-| **Парное / табличное покрытие** | `@ParameterizedTest` для сценариев входа из `login-scenarios.json` |
-| **Дымовое тестирование** | Один happy-path на реальном API |
-
-**8 тестовых методов** (9 запусков с параметризацией auth) вместо 19 отдельных кейсов.
+| Классы эквивалентности | Успешное чтение / ошибки; валидный и невалидный логин |
+| Граничные значения | 404 для ID из `missingIds` |
+| CRUD | Отдельные тесты на create, update, delete |
+| Табличные данные | `@ParameterizedTest` + JSON |
+| Дымовые тесты | Live: products и categories |
 
 ## Чек-лист покрытия
 
@@ -71,11 +77,13 @@ src/test/resources/testdata/   тестовые данные и ответы з�
 ### Live (smoke)
 
 - [ ] `GET /products` — непустой ответ, обязательные поля
-- [ ] `GET /products/categories` — не менее 4 категорий
+- [ ] `GET /products/categories` — минимум категорий из конфига
 
 ## Тестовые данные
 
-Параметры подставляются из JSON через `@TestData("testdata/...")` (`TestDataExtension`).
+- `@TestDataDirectory("testdata/cases/products")` на **тестовом методе** — JSON берётся из папки; имя файла = имя метода (`shouldCreateProduct.json`). Атрибут `file` переопределяет имя файла.
+- Один параметр — весь JSON десериализуется в тип параметра. Несколько параметров — JSON-объект с полями по **именам параметров** (`requestBody`, `expected`, …). Для имён нужен `-parameters` в компиляторе.
+- `TestConfig.get()` — общие константы из `testdata/config/test-config.json`
 
 ## Отчётность
 

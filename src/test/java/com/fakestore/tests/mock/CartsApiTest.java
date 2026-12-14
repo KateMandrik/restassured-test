@@ -1,7 +1,11 @@
 package com.fakestore.tests.mock;
 
 import com.fakestore.base.BaseWireMockTest;
-import com.fakestore.data.TestData;
+import com.fakestore.data.TestDataDirectory;
+import com.fakestore.data.expectations.CartByUserExpectation;
+import com.fakestore.data.expectations.CartCreatedExpectation;
+import com.fakestore.data.expectations.CartDeleteExpectation;
+import com.fakestore.data.expectations.CartListExpectation;
 import com.fakestore.models.Cart;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -17,16 +21,40 @@ import org.junit.jupiter.api.Test;
 class CartsApiTest extends BaseWireMockTest {
 
     @Test
-    @Story("Классы эквивалентности — чтение")
-    @DisplayName("Carts: чтение списка и выборка по userId")
-    void cartReadEquivalenceClass() {
-        steps.carts.verifyCartReadEquivalence();
+    @TestDataDirectory("testdata/cases/carts")
+    @Story("GET /carts")
+    @DisplayName("Список корзин")
+    void shouldReturnCartList(CartListExpectation expected) {
+        steps.carts.stubGetAllCarts();
+        Cart[] carts = steps.carts.getAllCarts(expected);
+        steps.carts.assertCartInList(carts, expected);
     }
 
     @Test
-    @Story("Изменение состояния")
-    @DisplayName("Carts: создание и удаление корзины")
-    void cartMutationEquivalenceClass(@TestData("testdata/carts/create-cart-request.json") Cart requestCart) {
-        steps.carts.verifyCartMutationEquivalence(requestCart);
+    @TestDataDirectory("testdata/cases/carts")
+    @Story("GET /carts/user/{userId}")
+    @DisplayName("Корзины пользователя")
+    void shouldReturnCartsByUser(CartByUserExpectation expected) {
+        steps.carts.stubGetCartsByUser(expected.getUserId());
+        steps.carts.getCartsByUser(expected);
+    }
+
+    @Test
+    @TestDataDirectory("testdata/cases/carts")
+    @Story("POST /carts")
+    @DisplayName("Создание корзины")
+    void shouldCreateCart(Cart requestBody, CartCreatedExpectation expected) {
+        steps.carts.stubCreateCart();
+        Cart created = steps.carts.createCart(requestBody);
+        steps.carts.assertCartCreated(created, expected);
+    }
+
+    @Test
+    @TestDataDirectory("testdata/cases/carts")
+    @Story("DELETE /carts")
+    @DisplayName("Удаление корзины")
+    void shouldDeleteCart(CartDeleteExpectation expected) {
+        steps.carts.stubDeleteCart(expected.getCartId());
+        steps.carts.deleteCart(expected);
     }
 }

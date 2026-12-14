@@ -1,0 +1,11 @@
+{
+  "query": {
+    "limit": 2,
+    "sort": "desc"
+  },
+  "expected": {
+    "resultSize": 2,
+    "productIds": [20, 19],
+    "wiremockPath": "/products"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "requestBody": {
+    "email": "alice@example.com",
+    "username": "alice",
+    "password": "secret123",
+    "name": {
+      "firstname": "Alice",
+      "lastname": "Smith"
+    }
+  },
+  "expected": {
+    "responseId": 11,
+    "emailInRequest": "alice@example.com",
+    "wiremockPostPath": "/users"
+  }
+}

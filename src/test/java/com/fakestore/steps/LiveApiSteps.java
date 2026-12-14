@@ -1,6 +1,7 @@
 package com.fakestore.steps;
 
 import com.fakestore.client.FakeStoreApiClient;
+import com.fakestore.data.TestConfig;
 import io.qameta.allure.Step;
 
 import static org.hamcrest.Matchers.*;
@@ -8,32 +9,28 @@ import static org.hamcrest.Matchers.*;
 public class LiveApiSteps {
 
     private final FakeStoreApiClient apiClient;
+    private final TestConfig config;
 
-    public LiveApiSteps(FakeStoreApiClient apiClient) {
+    public LiveApiSteps(FakeStoreApiClient apiClient, TestConfig config) {
         this.apiClient = apiClient;
+        this.config = config;
     }
 
-    @Step("Выполняем живой запрос GET /products к fakestoreapi.com")
-    public void getProductsFromLiveApi() {
+    @Step("Выполняем GET /products на реальном API")
+    public void getProducts() {
         apiClient.getAllProducts()
                 .then()
-                .statusCode(200)
+                .statusCode(config.getHttpStatus().getOk())
                 .body("size()", greaterThan(0))
                 .body("[0].id", notNullValue())
                 .body("[0].title", not(emptyOrNullString()));
     }
 
-    @Step("Выполняем живой запрос GET /products/categories к fakestoreapi.com")
-    public void getCategoriesFromLiveApi() {
+    @Step("Выполняем GET /products/categories на реальном API")
+    public void getCategories() {
         apiClient.getCategories()
                 .then()
-                .statusCode(200)
-                .body("size()", greaterThanOrEqualTo(4));
-    }
-
-    @Step("Дымовая проверка (happy path): каталог и категории на реальном API")
-    public void verifyLiveCatalogSmoke() {
-        getProductsFromLiveApi();
-        getCategoriesFromLiveApi();
+                .statusCode(config.getHttpStatus().getOk())
+                .body("size()", greaterThanOrEqualTo(config.getLive().getMinCategoriesCount()));
     }
 }

@@ -2,8 +2,10 @@ package com.fakestore.tests.mock;
 
 import com.fakestore.base.BaseWireMockTest;
 import com.fakestore.data.LoginScenario;
-import com.fakestore.data.TestData;
+import com.fakestore.data.TestDataDirectory;
 import com.fakestore.data.TestDataReader;
+import com.fakestore.data.expectations.UserCreatedExpectation;
+import com.fakestore.data.expectations.UserProfileExpectation;
 import com.fakestore.models.User;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -23,21 +25,41 @@ import java.util.stream.Stream;
 class AuthAndUsersApiTest extends BaseWireMockTest {
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("loginEquivalenceScenarios")
-    @Story("Классы эквивалентности — авторизация")
-    @DisplayName("Auth: POST /auth/login — успех и отказ")
-    void loginEquivalenceClass(LoginScenario scenario) {
-        steps.auth.verifyLoginPartition(scenario);
+    @MethodSource("loginScenarios")
+    @Story("POST /auth/login")
+    @DisplayName("Авторизация: успех и отказ")
+    void shouldAuthenticate(LoginScenario scenario) {
+        steps.auth.stubLoginEndpoints(scenario);
+
+        if (scenario.isSuccessful()) {
+            var response = steps.auth.login(scenario.getLogin());
+            steps.auth.assertLoginSuccess(response, scenario);
+        } else {
+            steps.auth.loginExpectingUnauthorized(scenario.getLogin());
+        }
     }
 
     @Test
-    @Story("Пользователи")
-    @DisplayName("Users: профиль с вложенными полями и создание пользователя")
-    void userReadAndCreateEquivalence(@TestData("testdata/users/create-alice.json") User newUser) {
-        steps.users.verifyUserReadAndCreateEquivalence(newUser);
+    @TestDataDirectory("testdata/cases/users")
+    @Story("GET /users/{id}")
+    @DisplayName("Профиль пользователя с вложенными объектами")
+    void shouldReturnUserById(UserProfileExpectation expected) {
+        steps.users.stubGetUser(expected.getId());
+        User user = steps.users.getUserById(expected.getId());
+        steps.users.assertUserProfile(user, expected);
     }
 
-    static Stream<LoginScenario> loginEquivalenceScenarios() {
+    @Test
+    @TestDataDirectory("testdata/cases/users")
+    @Story("POST /users")
+    @DisplayName("Создание пользователя")
+    void shouldCreateUser(User requestBody, UserCreatedExpectation expected) {
+        steps.users.stubCreateUser(requestBody.getUsername());
+        steps.users.createUser(requestBody, expected);
+        steps.users.verifyCreateUserRequest(expected);
+    }
+
+    static Stream<LoginScenario> loginScenarios() {
         return TestDataReader.readList("testdata/auth/login-scenarios.json", LoginScenario.class).stream();
     }
 }

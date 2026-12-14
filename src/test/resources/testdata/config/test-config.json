@@ -1,0 +1,48 @@
+{
+  "httpStatus": {
+    "ok": 200,
+    "notFound": 404,
+    "unauthorized": 401,
+    "serverError": 500
+  },
+  "messages": {
+    "productNotFound": "Product not found",
+    "loginFailed": "username or password is incorrect",
+    "internalError": "Internal Server Error"
+  },
+  "wiremockBodyFiles": {
+    "productsList": "products-list.json",
+    "productById": "product-1.json"
+  },
+  "stubResources": {
+    "cartsAll": "testdata/stubs/carts-all.json",
+    "cartsByUser": "testdata/stubs/carts-by-user-2.json",
+    "cartsCreateResponse": "testdata/stubs/carts-create-response.json",
+    "cartsDelete": "testdata/stubs/carts-delete-6.json",
+    "productsFiltered": "testdata/stubs/products-filtered.json",
+    "productUpdate": "testdata/stubs/product-update-7.json",
+    "productPatch": "testdata/stubs/product-patch-7.json",
+    "productDelete": "testdata/stubs/product-delete-6.json",
+    "productCreateResponse": "testdata/stubs/product-create-response.json",
+    "usersById": "testdata/stubs/users-user-1.json",
+    "usersCreateResponse": "testdata/stubs/users-create-response.json",
+    "errorBrokenCategory": "testdata/stubs/error-500-broken-category.json",
+    "authUnauthorizedBody": "testdata/stubs/auth-unauthorized-body.txt"
+  },
+  "ids": {
+    "productExisting": 1,
+    "productUpdate": 7,
+    "productDelete": 6,
+    "cartDelete": 6,
+    "cartFilterUser": 2,
+    "userExisting": 1
+  },
+  "products": {
+    "missingIds": [999, 1000],
+    "errorCategory": "broken",
+    "minErrorDelayMs": 200
+  },
+  "live": {
+    "minCategoriesCount": 4
+  }
+}

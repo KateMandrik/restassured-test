@@ -15,9 +15,16 @@ import org.junit.jupiter.api.Test;
 class FakeStoreLiveSmokeTest extends BaseLiveTest {
 
     @Test
-    @Story("Happy path smoke")
-    @DisplayName("Live: каталог товаров и категории доступны")
-    void liveCatalogSmoke() {
-        liveSteps.verifyLiveCatalogSmoke();
+    @Story("GET /products")
+    @DisplayName("Live: каталог товаров доступен")
+    void shouldReturnProductsFromLiveApi() {
+        liveSteps.getProducts();
+    }
+
+    @Test
+    @Story("GET /products/categories")
+    @DisplayName("Live: категории доступны")
+    void shouldReturnCategoriesFromLiveApi() {
+        liveSteps.getCategories();
     }
 }
