@@ -2,6 +2,7 @@ package com.fakestore.steps;
 
 import com.fakestore.client.FakeStoreApiClient;
 import com.fakestore.data.LoginScenario;
+import com.fakestore.data.TestConfig;
 import com.fakestore.models.LoginRequest;
 import com.fakestore.models.LoginResponse;
 import com.fakestore.stubs.FakeStoreStubs;
@@ -16,56 +17,47 @@ public class AuthSteps {
 
     private final FakeStoreApiClient apiClient;
     private final WireMockExtension wireMock;
+    private final TestConfig config;
 
-    public AuthSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock) {
+    public AuthSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock, TestConfig config) {
         this.apiClient = apiClient;
         this.wireMock = wireMock;
+        this.config = config;
     }
 
-    @Step("Настраиваем заглушки успешного и неуспешного входа")
-    public void arrangeLoginStubs(String username, String password, String token) {
-        FakeStoreStubs.stubLoginSuccess(wireMock, username, password, token);
-        FakeStoreStubs.stubLoginUnauthorized(wireMock);
+    @Step("Подготавливаем заглушки POST /auth/login")
+    public void stubLoginEndpoints(LoginScenario scenario) {
+        FakeStoreStubs.stubLoginSuccess(
+                wireMock,
+                config,
+                scenario.getLogin().getUsername(),
+                scenario.getStubPassword(),
+                scenario.getExpectedToken());
+        FakeStoreStubs.stubLoginUnauthorized(wireMock, config);
     }
 
-    @Step("Выполняем POST /auth/login с валидными учётными данными")
-    public LoginResponse loginValid(LoginRequest request) {
+    @Step("Выполняем POST /auth/login")
+    public LoginResponse login(LoginRequest request) {
         return apiClient.login(request)
                 .then()
-                .statusCode(200)
+                .statusCode(config.getHttpStatus().getOk())
                 .body("token", not(emptyOrNullString()))
                 .extract()
                 .as(LoginResponse.class);
     }
 
-    @Step("Проверяем JWT-токен и тело запроса в WireMock")
-    public void assertLoginSuccess(LoginResponse response, String expectedToken, String username) {
-        assertEquals(expectedToken, response.getToken());
+    @Step("Проверяем успешный ответ авторизации")
+    public void assertLoginSuccess(LoginResponse response, LoginScenario scenario) {
+        assertEquals(scenario.getExpectedToken(), response.getToken());
         wireMock.verify(postRequestedFor(urlEqualTo("/auth/login"))
-                .withRequestBody(matchingJsonPath("$.username", equalTo(username))));
+                .withRequestBody(matchingJsonPath("$.username", equalTo(scenario.getLogin().getUsername()))));
     }
 
-    @Step("Выполняем POST /auth/login с неверным паролем")
-    public void loginWithWrongPassword(LoginRequest request) {
+    @Step("Выполняем POST /auth/login и ожидаем отказ")
+    public void loginExpectingUnauthorized(LoginRequest request) {
         apiClient.login(request)
                 .then()
-                .statusCode(401)
-                .body(is("username or password is incorrect"));
-    }
-
-    @Step("Проверяем класс эквивалентности авторизации (успех / отказ)")
-    public void verifyLoginPartition(LoginScenario scenario) {
-        arrangeLoginStubs(
-                scenario.getLogin().getUsername(),
-                scenario.getStubPassword(),
-                scenario.getExpectedToken());
-
-        if (scenario.isSuccessful()) {
-            LoginResponse response = loginValid(scenario.getLogin());
-            assertLoginSuccess(
-                    response, scenario.getExpectedToken(), scenario.getLogin().getUsername());
-        } else {
-            loginWithWrongPassword(scenario.getLogin());
-        }
+                .statusCode(config.getHttpStatus().getUnauthorized())
+                .body(is(config.getMessages().getLoginFailed()));
     }
 }

@@ -1,0 +1,6 @@
+{
+  "userId": 2,
+  "cartId": 3,
+  "firstProductId": 1,
+  "wiremockPath": "/carts/user/2"
+}

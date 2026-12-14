@@ -1,0 +1,6 @@
+{
+  "category": "broken",
+  "status": 500,
+  "minDelayMs": 200,
+  "message": "Internal Server Error"
+}

@@ -1,6 +1,10 @@
 package com.fakestore.steps;
 
 import com.fakestore.client.FakeStoreApiClient;
+import com.fakestore.data.TestConfig;
+import com.fakestore.data.expectations.UserCreatedExpectation;
+import com.fakestore.data.expectations.UserProfileExpectation;
+import com.fakestore.helpers.ResponseAssertions;
 import com.fakestore.models.User;
 import com.fakestore.stubs.UserStubs;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
@@ -8,69 +12,54 @@ import io.qameta.allure.Step;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.hamcrest.Matchers.equalTo;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class UsersSteps {
 
     private final FakeStoreApiClient apiClient;
     private final WireMockExtension wireMock;
+    private final TestConfig config;
 
-    public UsersSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock) {
+    public UsersSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock, TestConfig config) {
         this.apiClient = apiClient;
         this.wireMock = wireMock;
+        this.config = config;
     }
 
-    @Step("Настраиваем заглушку GET /users/1")
-    public void arrangeUserByIdStub() {
-        UserStubs.stubGetUser1(wireMock);
+    @Step("Подготавливаем заглушку GET /users/{userId}")
+    public void stubGetUser(int userId) {
+        UserStubs.stubGetUserById(wireMock, config, userId);
     }
 
-    @Step("Выполняем GET /users/1")
-    public User getUserById(int id) {
-        return apiClient.getUserById(id)
+    @Step("Выполняем GET /users/{userId}")
+    public User getUserById(int userId) {
+        return apiClient.getUserById(userId)
                 .then()
-                .statusCode(200)
+                .statusCode(config.getHttpStatus().getOk())
                 .extract()
                 .as(User.class);
     }
 
-    @Step("Проверяем вложенные объекты пользователя (имя, адрес, геолокация)")
-    public void assertUserNestedFields(User user) {
-        assertAll(
-                () -> assertEquals(1, user.getId()),
-                () -> assertEquals("john@gmail.com", user.getEmail()),
-                () -> assertEquals("john", user.getName().getFirstname()),
-                () -> assertEquals("kilcoole", user.getAddress().getCity()),
-                () -> assertEquals("81.1496", user.getAddress().getGeolocation().getLng())
-        );
+    @Step("Проверяем профиль пользователя")
+    public void assertUserProfile(User user, UserProfileExpectation expected) {
+        ResponseAssertions.assertUserProfile(user, expected);
     }
 
-    @Step("Настраиваем заглушку POST /users")
-    public void arrangeCreateUserStub() {
-        UserStubs.stubCreateUser(wireMock);
+    @Step("Подготавливаем заглушку POST /users")
+    public void stubCreateUser(String username) {
+        UserStubs.stubCreateUser(wireMock, config, username);
     }
 
-    @Step("Создаём пользователя POST /users")
-    public void createUser(User newUser) {
-        apiClient.createUser(newUser)
+    @Step("Выполняем POST /users")
+    public void createUser(User body, UserCreatedExpectation expected) {
+        apiClient.createUser(body)
                 .then()
-                .statusCode(200)
-                .body("id", equalTo(11));
+                .statusCode(config.getHttpStatus().getOk())
+                .body("id", equalTo(expected.getResponseId()));
     }
 
-    @Step("Проверяем тело запроса создания пользователя в WireMock")
-    public void verifyCreateUserRequest() {
-        wireMock.verify(postRequestedFor(urlEqualTo("/users"))
-                .withRequestBody(matchingJsonPath("$.email", equalTo("alice@example.com"))));
-    }
-
-    @Step("Пользователи: чтение вложенной модели и создание записи")
-    public void verifyUserReadAndCreateEquivalence(User newUser) {
-        arrangeUserByIdStub();
-        assertUserNestedFields(getUserById(1));
-        arrangeCreateUserStub();
-        createUser(newUser);
-        verifyCreateUserRequest();
+    @Step("Проверяем тело запроса создания пользователя")
+    public void verifyCreateUserRequest(UserCreatedExpectation expected) {
+        wireMock.verify(postRequestedFor(urlEqualTo(expected.getWiremockPostPath()))
+                .withRequestBody(matchingJsonPath("$.email", equalTo(expected.getEmailInRequest()))));
     }
 }

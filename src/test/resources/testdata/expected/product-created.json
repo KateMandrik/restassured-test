@@ -1,0 +1,7 @@
+{
+  "responseId": 21,
+  "title": "Mechanical Keyboard",
+  "price": 129.99,
+  "category": "electronics",
+  "wiremockPostPath": "/products"
+}

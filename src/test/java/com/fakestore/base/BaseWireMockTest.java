@@ -1,6 +1,7 @@
 package com.fakestore.base;
 
 import com.fakestore.client.FakeStoreApiClient;
+import com.fakestore.data.TestConfig;
 import com.fakestore.data.TestDataExtension;
 import com.fakestore.steps.StepsFacade;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
@@ -20,12 +21,14 @@ public abstract class BaseWireMockTest {
                     .usingFilesUnderDirectory("src/test/resources"))
             .build();
 
+    protected TestConfig config;
     protected FakeStoreApiClient apiClient;
     protected StepsFacade steps;
 
     @BeforeEach
     void initTestContext() {
+        config = TestConfig.get();
         apiClient = new FakeStoreApiClient(wireMock.baseUrl());
-        steps = StepsFacade.forMock(apiClient, wireMock);
+        steps = StepsFacade.forMock(apiClient, wireMock, config);
     }
 }

@@ -1,0 +1,5 @@
+{
+  "responseId": 11,
+  "emailInRequest": "alice@example.com",
+  "wiremockPostPath": "/users"
+}

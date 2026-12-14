@@ -1,0 +1,6 @@
+{
+  "productId": 7,
+  "title": "Updated Ring",
+  "price": 49.99,
+  "wiremockPutPath": "/products/7"
+}

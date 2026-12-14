@@ -1,0 +1,8 @@
+{
+  "listSize": 3,
+  "firstProductId": 1,
+  "firstProductRating": 3.9,
+  "lastProductCategory": "electronics",
+  "wiremockPath": "/products",
+  "wiremockGetCount": 1
+}
