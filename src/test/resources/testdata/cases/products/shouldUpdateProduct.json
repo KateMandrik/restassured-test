@@ -1,0 +1,18 @@
+{
+  "updateBody": {
+    "title": "Updated Ring",
+    "price": 49.99,
+    "description": "Gold plated",
+    "image": "https://img",
+    "category": "jewelery"
+  },
+  "updateExpected": {
+    "productId": 7,
+    "title": "Updated Ring",
+    "price": 49.99,
+    "wiremockPutPath": "/products/7"
+  },
+  "patchBody": {
+    "price": 39.99
+  }
+}

@@ -1,7 +1,7 @@
 package com.fakestore.tests.mock;
 
 import com.fakestore.base.BaseWireMockTest;
-import com.fakestore.data.TestData;
+import com.fakestore.data.TestDataDirectory;
 import com.fakestore.data.expectations.CartByUserExpectation;
 import com.fakestore.data.expectations.CartCreatedExpectation;
 import com.fakestore.data.expectations.CartDeleteExpectation;
@@ -21,37 +21,39 @@ import org.junit.jupiter.api.Test;
 class CartsApiTest extends BaseWireMockTest {
 
     @Test
+    @TestDataDirectory("testdata/cases/carts")
     @Story("GET /carts")
     @DisplayName("Список корзин")
-    void shouldReturnCartList(@TestData("testdata/expected/cart-list.json") CartListExpectation expected) {
+    void shouldReturnCartList(CartListExpectation expected) {
         steps.carts.stubGetAllCarts();
         Cart[] carts = steps.carts.getAllCarts(expected);
         steps.carts.assertCartInList(carts, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/carts")
     @Story("GET /carts/user/{userId}")
     @DisplayName("Корзины пользователя")
-    void shouldReturnCartsByUser(@TestData("testdata/expected/cart-by-user.json") CartByUserExpectation expected) {
+    void shouldReturnCartsByUser(CartByUserExpectation expected) {
         steps.carts.stubGetCartsByUser(expected.getUserId());
         steps.carts.getCartsByUser(expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/carts")
     @Story("POST /carts")
     @DisplayName("Создание корзины")
-    void shouldCreateCart(
-            @TestData("testdata/carts/create-cart-request.json") Cart requestBody,
-            @TestData("testdata/expected/cart-created.json") CartCreatedExpectation expected) {
+    void shouldCreateCart(Cart requestBody, CartCreatedExpectation expected) {
         steps.carts.stubCreateCart();
         Cart created = steps.carts.createCart(requestBody);
         steps.carts.assertCartCreated(created, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/carts")
     @Story("DELETE /carts")
     @DisplayName("Удаление корзины")
-    void shouldDeleteCart(@TestData("testdata/expected/cart-delete.json") CartDeleteExpectation expected) {
+    void shouldDeleteCart(CartDeleteExpectation expected) {
         steps.carts.stubDeleteCart(expected.getCartId());
         steps.carts.deleteCart(expected);
     }

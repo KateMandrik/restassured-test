@@ -1,0 +1,17 @@
+{
+  "requestBody": {
+    "userId": 5,
+    "date": "2026-12-12",
+    "products": [
+      { "productId": 10, "quantity": 2 },
+      { "productId": 3, "quantity": 1 }
+    ]
+  },
+  "expected": {
+    "id": 11,
+    "userId": 5,
+    "productLineCount": 2,
+    "wiremockPostPath": "/carts",
+    "wiremockPostCount": 1
+  }
+}

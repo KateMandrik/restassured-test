@@ -20,14 +20,14 @@ src/test/java/com/fakestore/
   steps/          атомарные шаги (@Step для Allure)
   helpers/        проверки ответов и WireMock
   stubs/          заглушки (пути к JSON из конфига)
-  data/           @TestData, TestConfig, expectations
+  data/           @TestDataDirectory, TestConfig, expectations
   tests/mock/     тесты на моках
   tests/live/     smoke на проде
 
 src/test/resources/testdata/
   config/         ID, HTTP-коды, сообщения, пути к stub-файлам
-  expected/       ожидаемые результаты проверок
-  products/ ...   входные тела запросов
+  cases/          JSON по имени тестового метода
+  config/         общие константы
   stubs/          ответы WireMock
 ```
 
@@ -81,7 +81,8 @@ src/test/resources/testdata/
 
 ## Тестовые данные
 
-- `@TestData("testdata/...")` — параметры и ожидания в тест (`TestDataExtension`)
+- `@TestDataDirectory("testdata/cases/products")` на **тестовом методе** — JSON берётся из папки; имя файла = имя метода (`shouldCreateProduct.json`). Атрибут `file` переопределяет имя файла.
+- Один параметр — весь JSON десериализуется в тип параметра. Несколько параметров — JSON-объект с полями по **именам параметров** (`requestBody`, `expected`, …). Для имён нужен `-parameters` в компиляторе.
 - `TestConfig.get()` — общие константы из `testdata/config/test-config.json`
 
 ## Отчётность

@@ -1,10 +1,10 @@
 package com.fakestore.tests.mock;
 
 import com.fakestore.base.BaseWireMockTest;
-import com.fakestore.data.TestConfig;
 import com.fakestore.data.ProductPatchPayload;
 import com.fakestore.data.ProductQueryParams;
-import com.fakestore.data.TestData;
+import com.fakestore.data.TestConfig;
+import com.fakestore.data.TestDataDirectory;
 import com.fakestore.data.expectations.ProductCreatedExpectation;
 import com.fakestore.data.expectations.ProductDeleteExpectation;
 import com.fakestore.data.expectations.ProductDetailExpectation;
@@ -33,60 +33,62 @@ import java.util.stream.Stream;
 class ProductsApiTest extends BaseWireMockTest {
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("GET /products")
     @DisplayName("Список товаров: статус 200 и данные из заглушки")
-    void shouldReturnProductList(@TestData("testdata/expected/products-list.json") ProductsListExpectation expected) {
+    void shouldReturnProductList(ProductsListExpectation expected) {
         steps.products.stubGetAllProducts();
         Response response = steps.products.getAllProducts();
         steps.products.assertProductsList(response, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("GET /products/{id}")
     @DisplayName("Товар по ID: десериализация модели")
-    void shouldReturnProductById(@TestData("testdata/expected/product-detail.json") ProductDetailExpectation expected) {
+    void shouldReturnProductById(ProductDetailExpectation expected) {
         steps.products.stubGetProductById(expected.getId());
         Product product = steps.products.getProductById(expected.getId());
         steps.products.assertProductDetail(product, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("GET /products/categories")
     @DisplayName("Категории: ответ из статического WireMock mapping")
-    void shouldReturnCategories(@TestData("testdata/expected/product-categories.json") List<String> expectedCategories) {
+    void shouldReturnCategories(List<String> expectedCategories) {
         int expectedCount = expectedCategories.size();
         List<String> categories = steps.products.getCategories(expectedCount);
         steps.products.assertCategories(categories, expectedCategories);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("GET /products с query")
     @DisplayName("Фильтр limit/sort: query-параметры передаются в запрос")
-    void shouldReturnFilteredProducts(
-            @TestData("testdata/products/query-limit-sort.json") ProductQueryParams query,
-            @TestData("testdata/expected/products-query-result.json") ProductsQueryExpectation expected) {
+    void shouldReturnFilteredProducts(ProductQueryParams query, ProductsQueryExpectation expected) {
         steps.products.stubGetProductsWithQuery(query);
         steps.products.getProductsWithQuery(query, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("POST /products")
     @DisplayName("Создание товара: тело запроса и ответ")
-    void shouldCreateProduct(
-            @TestData("testdata/products/create-mechanical-keyboard.json") Product requestBody,
-            @TestData("testdata/expected/product-created.json") ProductCreatedExpectation expected) {
+    void shouldCreateProduct(Product requestBody, ProductCreatedExpectation expected) {
         steps.products.stubCreateProduct();
         Product created = steps.products.createProduct(requestBody, expected);
         steps.products.assertProductCreated(created, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("PUT и PATCH /products")
     @DisplayName("Обновление товара: полное и частичное")
     void shouldUpdateProduct(
-            @TestData("testdata/products/update-ring.json") Product updateBody,
-            @TestData("testdata/expected/product-update.json") ProductUpdateExpectation updateExpected,
-            @TestData("testdata/products/patch-price.json") ProductPatchPayload patchBody) {
+            Product updateBody,
+            ProductUpdateExpectation updateExpected,
+            ProductPatchPayload patchBody) {
         int productId = updateExpected.getProductId();
 
         steps.products.stubUpdateProduct(productId);
@@ -96,9 +98,10 @@ class ProductsApiTest extends BaseWireMockTest {
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("DELETE /products")
     @DisplayName("Удаление товара")
-    void shouldDeleteProduct(@TestData("testdata/expected/product-delete.json") ProductDeleteExpectation expected) {
+    void shouldDeleteProduct(ProductDeleteExpectation expected) {
         steps.products.stubDeleteProduct(expected.getProductId());
         steps.products.deleteProduct(expected);
     }
@@ -113,10 +116,10 @@ class ProductsApiTest extends BaseWireMockTest {
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/products")
     @Story("Ошибки API")
     @DisplayName("Категория с ошибкой сервера: 500 и задержка")
-    void shouldHandleServerErrorForCategory(
-            @TestData("testdata/expected/product-server-error.json") ProductServerErrorExpectation expected) {
+    void shouldHandleServerErrorForCategory(ProductServerErrorExpectation expected) {
         steps.products.stubCategoryServerError(expected);
         steps.products.getProductsByCategoryExpectingError(expected);
     }

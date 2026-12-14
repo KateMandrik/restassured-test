@@ -2,7 +2,7 @@ package com.fakestore.tests.mock;
 
 import com.fakestore.base.BaseWireMockTest;
 import com.fakestore.data.LoginScenario;
-import com.fakestore.data.TestData;
+import com.fakestore.data.TestDataDirectory;
 import com.fakestore.data.TestDataReader;
 import com.fakestore.data.expectations.UserCreatedExpectation;
 import com.fakestore.data.expectations.UserProfileExpectation;
@@ -40,20 +40,20 @@ class AuthAndUsersApiTest extends BaseWireMockTest {
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/users")
     @Story("GET /users/{id}")
     @DisplayName("Профиль пользователя с вложенными объектами")
-    void shouldReturnUserById(@TestData("testdata/expected/user-profile.json") UserProfileExpectation expected) {
+    void shouldReturnUserById(UserProfileExpectation expected) {
         steps.users.stubGetUser(expected.getId());
         User user = steps.users.getUserById(expected.getId());
         steps.users.assertUserProfile(user, expected);
     }
 
     @Test
+    @TestDataDirectory("testdata/cases/users")
     @Story("POST /users")
     @DisplayName("Создание пользователя")
-    void shouldCreateUser(
-            @TestData("testdata/users/create-alice.json") User requestBody,
-            @TestData("testdata/expected/user-created.json") UserCreatedExpectation expected) {
+    void shouldCreateUser(User requestBody, UserCreatedExpectation expected) {
         steps.users.stubCreateUser(requestBody.getUsername());
         steps.users.createUser(requestBody, expected);
         steps.users.verifyCreateUserRequest(expected);

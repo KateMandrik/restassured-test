@@ -1,6 +1,7 @@
 package com.fakestore.data;
 
 import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.TypeFactory;
 
@@ -14,6 +15,14 @@ public final class TestDataReader {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private TestDataReader() {
+    }
+
+    public static JsonNode readTree(String classpathResource) {
+        try (InputStream stream = openStream(classpathResource)) {
+            return MAPPER.readTree(stream);
+        } catch (IOException e) {
+            throw new IllegalStateException("Не удалось прочитать JSON: " + classpathResource, e);
+        }
     }
 
     public static <T> T read(String classpathResource, Class<T> type) {
