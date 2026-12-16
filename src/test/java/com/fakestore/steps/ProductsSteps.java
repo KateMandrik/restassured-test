@@ -163,7 +163,7 @@ public class ProductsSteps {
         response.then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("title", is(updateExpected.getTitle()))
-                .body("price", closeTo(updateExpected.getPrice(), 0.001));
+                .body("price", equalTo((float) updateExpected.getPrice()));
     }
 
     @Step("Выполняем PATCH /products/{id}")
@@ -175,7 +175,7 @@ public class ProductsSteps {
     public void assertProductPatched(ProductPatchPayload patchBody) {
         patchedResponse.then()
                 .statusCode(config.getHttpStatus().getOk())
-                .body("price", closeTo(patchBody.getPrice(), 0.001));
+                .body("price", equalTo((float) patchBody.getPrice()));
     }
 
     @Step("Проверяем вызовы PUT и PATCH")

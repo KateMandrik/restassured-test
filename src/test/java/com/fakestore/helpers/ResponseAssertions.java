@@ -38,7 +38,7 @@ public final class ResponseAssertions {
                 .contentType(containsString("application/json"))
                 .body("size()", equalTo(expected.getListSize()))
                 .body("[0].id", equalTo(expected.getFirstProductId()))
-                .body("[0].rating.rate", closeTo(expected.getFirstProductRating(), 0.001));
+                .body("[0].rating.rate", equalTo((float) expected.getFirstProductRating()));
 
         Product[] products = response.as(Product[].class);
         assertEquals(expected.getListSize(), products.length);
