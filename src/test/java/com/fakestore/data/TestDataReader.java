@@ -1,5 +1,6 @@
 package com.fakestore.data;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,6 +45,14 @@ public final class TestDataReader {
     public static <T> List<T> readList(String classpathResource, Class<T> elementType) {
         JavaType listType = TypeFactory.defaultInstance().constructCollectionType(List.class, elementType);
         return read(classpathResource, listType);
+    }
+
+    public static String write(Object value) {
+        try {
+            return MAPPER.writeValueAsString(value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Не удалось сериализовать тестовые данные", e);
+        }
     }
 
     public static String readRaw(String classpathResource) {

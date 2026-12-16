@@ -12,28 +12,44 @@ mvn allure:serve      # отчёт Allure
 
 Для live-прогона: `-Dfakestore.baseUrl=https://fakestoreapi.com`.
 
+Тот же mock-профиль в контейнере (рабочая директория — корень проекта: WireMock читает `src/test/resources`):
+
+```bash
+docker build -t fakestore-api-tests .
+docker run --rm fakestore-api-tests
+docker run --rm fakestore-api-tests test -Plive
+```
+
+GitHub Actions запускает mock-тесты в этом образе на `push` и на `pull_request` из форка. Результаты Allure сохраняются артефактом `allure-results`.
+
 ## Структура
 
 ```
 src/test/java/com/fakestore/
+  base/           BaseWireMockTest, BaseLiveTest
   client/         HTTP-клиент
-  steps/          атомарные шаги (@Step для Allure)
+  steps/          вызовы API и проверки (@Step)
   helpers/        проверки ответов и WireMock
-  stubs/          заглушки (пути к JSON из конфига)
+  stubs/          заглушки (classpath и __files)
   data/           @TestDataDirectory, TestConfig, expectations
+  models/         Product, Cart, User, Login*
   tests/mock/     тесты на моках
   tests/live/     smoke на проде
 
-src/test/resources/testdata/
-  config/         ID, HTTP-коды, сообщения, пути к stub-файлам
-  cases/          JSON по имени тестового метода
-  config/         общие константы
-  stubs/          ответы WireMock
+src/test/resources/
+  testdata/config/   ID, HTTP-коды, сообщения, пути к stub-файлам
+  testdata/cases/    JSON по имени тестового метода
+  testdata/stubs/    тела ответов для TestDataReader
+  testdata/auth/     сценарии логина
+  __files/           body files WireMock
+  mappings/          статические mappings (GET /products/categories)
 ```
 
 ## Как устроены тесты
 
-Каждый тест читается как сценарий **Arrange → Act → Assert**: в методе видны отдельные вызовы `stub*` / `get*` / `assert*`, без «чёрных ящиков» на весь кейс. Константы и ожидания — в `testdata/`, не в коде шагов.
+Каждый тест — вызовы `products`, `carts`, `auth` или `users`. Параметры метода приходят из `testdata/cases/` (файл = имя метода) и передаются в шаги. Текст шага задаёт `@Step`. Ответ тест не хранит.
+
+HTTP-запросы и ответы пишутся в **консоль** (`RequestLoggingFilter` / `ResponseLoggingFilter` в `FakeStoreApiClient`) и дублируются в Allure.
 
 **Параметризация:** логин (`login-scenarios.json`), отсутствующие ID товаров (`test-config.json` → `products.missingIds`).
 
@@ -70,7 +86,7 @@ src/test/resources/testdata/
 
 **Auth & Users**
 - [ ] `POST /auth/login` — 200 + JWT при верных данных
-- [ ] `POST /auth/login` — 401 при неверном пароле
+- [ ] `POST /auth/login` — 401 при неверном пароле и при пустом пароле
 - [ ] `GET /users/{id}` — вложенные Name, Address, Geolocation
 - [ ] `POST /users` — создание, проверка тела в WireMock
 
@@ -81,8 +97,8 @@ src/test/resources/testdata/
 
 ## Тестовые данные
 
-- `@TestDataDirectory("testdata/cases/products")` на **тестовом методе** — JSON берётся из папки; имя файла = имя метода (`shouldCreateProduct.json`). Атрибут `file` переопределяет имя файла.
-- Один параметр — весь JSON десериализуется в тип параметра. Несколько параметров — JSON-объект с полями по **именам параметров** (`requestBody`, `expected`, …). Для имён нужен `-parameters` в компиляторе.
+- `@TestDataDirectory("testdata/cases/products")` на **тестовом методе**. Имя файла = имя метода (`shouldCreateProduct.json`). Атрибут `file` переопределяет имя.
+- Один параметр — весь JSON. Несколько параметров — поля объекта по **именам параметров** (`requestBody`, `expected`, `updateBody`, …). Для имён нужен `-parameters` в компиляторе.
 - `TestConfig.get()` — общие константы из `testdata/config/test-config.json`
 
 ## Отчётность

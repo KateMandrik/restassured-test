@@ -7,10 +7,14 @@ import com.fakestore.data.expectations.UserProfileExpectation;
 import com.fakestore.helpers.ResponseAssertions;
 import com.fakestore.models.User;
 import com.fakestore.stubs.UserStubs;
+import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.qameta.allure.Step;
+import io.restassured.response.Response;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.hamcrest.Matchers.equalTo;
 
 public class UsersSteps {
@@ -18,6 +22,8 @@ public class UsersSteps {
     private final FakeStoreApiClient apiClient;
     private final WireMockExtension wireMock;
     private final TestConfig config;
+    private User user;
+    private Response response;
 
     public UsersSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock, TestConfig config) {
         this.apiClient = apiClient;
@@ -25,14 +31,14 @@ public class UsersSteps {
         this.config = config;
     }
 
-    @Step("Подготавливаем заглушку GET /users/{userId}")
-    public void stubGetUser(int userId) {
-        UserStubs.stubGetUserById(wireMock, config, userId);
+    @Step("Подготавливаем заглушку GET /users/{id}")
+    public void stubGetUser(UserProfileExpectation expected) {
+        UserStubs.stubGetUserById(wireMock, config, expected.getId());
     }
 
-    @Step("Выполняем GET /users/{userId}")
-    public User getUserById(int userId) {
-        return apiClient.getUserById(userId)
+    @Step("Выполняем GET /users/{id}")
+    public void getUserById(UserProfileExpectation expected) {
+        user = apiClient.getUserById(expected.getId())
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
                 .extract()
@@ -40,19 +46,23 @@ public class UsersSteps {
     }
 
     @Step("Проверяем профиль пользователя")
-    public void assertUserProfile(User user, UserProfileExpectation expected) {
+    public void assertUserProfile(UserProfileExpectation expected) {
         ResponseAssertions.assertUserProfile(user, expected);
     }
 
     @Step("Подготавливаем заглушку POST /users")
-    public void stubCreateUser(String username) {
-        UserStubs.stubCreateUser(wireMock, config, username);
+    public void stubCreateUser(User requestBody) {
+        UserStubs.stubCreateUser(wireMock, config, requestBody.getUsername());
     }
 
     @Step("Выполняем POST /users")
-    public void createUser(User body, UserCreatedExpectation expected) {
-        apiClient.createUser(body)
-                .then()
+    public void createUser(User requestBody) {
+        response = apiClient.createUser(requestBody);
+    }
+
+    @Step("Проверяем ответ создания пользователя")
+    public void assertUserCreated(UserCreatedExpectation expected) {
+        response.then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("id", equalTo(expected.getResponseId()));
     }
@@ -60,6 +70,6 @@ public class UsersSteps {
     @Step("Проверяем тело запроса создания пользователя")
     public void verifyCreateUserRequest(UserCreatedExpectation expected) {
         wireMock.verify(postRequestedFor(urlEqualTo(expected.getWiremockPostPath()))
-                .withRequestBody(matchingJsonPath("$.email", equalTo(expected.getEmailInRequest()))));
+                .withRequestBody(matchingJsonPath("$.email", WireMock.equalTo(expected.getEmailInRequest()))));
     }
 }

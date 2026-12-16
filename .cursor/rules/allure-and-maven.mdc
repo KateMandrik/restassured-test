@@ -1,0 +1,24 @@
+---
+description: Allure, Maven, зависимости
+globs: pom.xml
+alwaysApply: false
+---
+
+# Allure и сборка
+
+## Зависимости
+
+- `allure-junit5`, `allure-rest-assured`, `allure-assertj` (версия `${allure.version}`)
+- `aspectjweaver` + `argLine` javaagent в `maven-surefire-plugin` (для `@Step`)
+
+## Отчёт
+
+- Результаты: `target/allure-results`
+- Шаги (`@Step`) — на русском. Тест вызывает их напрямую, без обёртки given/when/then
+- HTTP дублируется: консоль (фильтры RA) + вложения Allure REST Assured
+
+## Изменения pom
+
+- Не понижать Java 17
+- Профили `mock` (default, exclude `live`) и `live` (exclude `mock`) сохранять
+- Новые test-scoped зависимости согласовывать с WireMock standalone (без конфликтов Jetty/Jackson)

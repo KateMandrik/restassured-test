@@ -16,7 +16,6 @@ import com.fakestore.models.Product;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
-import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -29,99 +28,102 @@ import java.util.stream.Stream;
 @Tag("mock")
 @Epic("Fake Store API")
 @Feature("Товары (Products)")
-@DisplayName("Fake Store API — Products (WireMock + REST Assured)")
+@DisplayName("Товары")
 class ProductsApiTest extends BaseWireMockTest {
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("GET /products")
-    @DisplayName("Список товаров: статус 200 и данные из заглушки")
+    @Story("Каталог")
+    @DisplayName("Клиент получает список товаров")
     void shouldReturnProductList(ProductsListExpectation expected) {
-        steps.products.stubGetAllProducts();
-        Response response = steps.products.getAllProducts();
-        steps.products.assertProductsList(response, expected);
+        products.stubGetAllProducts();
+        products.getAllProducts();
+        products.assertProductsList(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("GET /products/{id}")
-    @DisplayName("Товар по ID: десериализация модели")
+    @Story("Карточка товара")
+    @DisplayName("Клиент открывает товар по ID")
     void shouldReturnProductById(ProductDetailExpectation expected) {
-        steps.products.stubGetProductById(expected.getId());
-        Product product = steps.products.getProductById(expected.getId());
-        steps.products.assertProductDetail(product, expected);
+        products.stubGetProductById(expected.getId());
+        products.getProductById(expected.getId());
+        products.assertProductDetail(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("GET /products/categories")
-    @DisplayName("Категории: ответ из статического WireMock mapping")
+    @Story("Категории")
+    @DisplayName("Клиент запрашивает категории")
     void shouldReturnCategories(List<String> expectedCategories) {
-        int expectedCount = expectedCategories.size();
-        List<String> categories = steps.products.getCategories(expectedCount);
-        steps.products.assertCategories(categories, expectedCategories);
+        products.getCategories();
+        products.assertCategories(expectedCategories);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("GET /products с query")
-    @DisplayName("Фильтр limit/sort: query-параметры передаются в запрос")
+    @Story("Фильтрация")
+    @DisplayName("Клиент фильтрует каталог query-параметрами")
     void shouldReturnFilteredProducts(ProductQueryParams query, ProductsQueryExpectation expected) {
-        steps.products.stubGetProductsWithQuery(query);
-        steps.products.getProductsWithQuery(query, expected);
+        products.stubGetProductsWithQuery(query);
+        products.getProductsWithQuery(query);
+        products.assertFilteredProducts(query, expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("POST /products")
-    @DisplayName("Создание товара: тело запроса и ответ")
+    @Story("Создание")
+    @DisplayName("Клиент создаёт новый товар")
     void shouldCreateProduct(Product requestBody, ProductCreatedExpectation expected) {
-        steps.products.stubCreateProduct();
-        Product created = steps.products.createProduct(requestBody, expected);
-        steps.products.assertProductCreated(created, expected);
+        products.stubCreateProduct();
+        products.createProduct(requestBody);
+        products.assertProductCreated(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("PUT и PATCH /products")
-    @DisplayName("Обновление товара: полное и частичное")
+    @Story("Обновление")
+    @DisplayName("Клиент обновляет товар (PUT и PATCH)")
     void shouldUpdateProduct(
             Product updateBody,
             ProductUpdateExpectation updateExpected,
             ProductPatchPayload patchBody) {
-        int productId = updateExpected.getProductId();
-
-        steps.products.stubUpdateProduct(productId);
-        steps.products.updateProduct(productId, updateBody, updateExpected);
-        steps.products.patchProduct(productId, patchBody);
-        steps.products.verifyUpdateAndPatch(productId, patchBody);
+        products.stubUpdateProduct(updateExpected);
+        products.updateProduct(updateBody, updateExpected);
+        products.patchProduct(patchBody, updateExpected);
+        products.assertProductUpdated(updateExpected);
+        products.assertProductPatched(patchBody);
+        products.verifyUpdateAndPatch(updateExpected, patchBody);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("DELETE /products")
-    @DisplayName("Удаление товара")
+    @Story("Удаление")
+    @DisplayName("Клиент удаляет товар")
     void shouldDeleteProduct(ProductDeleteExpectation expected) {
-        steps.products.stubDeleteProduct(expected.getProductId());
-        steps.products.deleteProduct(expected);
+        products.stubDeleteProduct(expected);
+        products.deleteProduct(expected);
+        products.assertProductDeleted(expected);
     }
 
-    @ParameterizedTest(name = "missing id = {0}")
+    @ParameterizedTest(name = "id = {0}")
     @MethodSource("missingProductIds")
-    @Story("GET /products/{id} — 404")
-    @DisplayName("Несуществующий товар возвращает 404")
+    @Story("Ошибки")
+    @DisplayName("Запрос несуществующего товара")
     void shouldReturnNotFoundForMissingProduct(int missingId) {
-        steps.products.stubProductNotFound(missingId);
-        steps.products.getProductExpectingNotFound(missingId);
+        products.stubProductNotFound(missingId);
+        products.requestProductById(missingId);
+        products.assertProductNotFound(missingId);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/products")
-    @Story("Ошибки API")
-    @DisplayName("Категория с ошибкой сервера: 500 и задержка")
+    @Story("Ошибки сервера")
+    @DisplayName("Сбой при выборке по категории")
     void shouldHandleServerErrorForCategory(ProductServerErrorExpectation expected) {
-        steps.products.stubCategoryServerError(expected);
-        steps.products.getProductsByCategoryExpectingError(expected);
+        products.stubCategoryServerError(expected);
+        products.getProductsByCategory(expected);
+        products.assertCategoryServerError(expected);
     }
 
     static Stream<Integer> missingProductIds() {

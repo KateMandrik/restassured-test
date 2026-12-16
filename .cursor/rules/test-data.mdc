@@ -1,0 +1,33 @@
+---
+description: Тестовые данные и конфиг в resources
+globs: src/test/resources/testdata/**/*,src/test/resources/__files/**/*,src/test/resources/mappings/**/*,src/test/java/com/fakestore/data/**/*.java
+alwaysApply: false
+---
+
+# Тестовые данные
+
+## Раскладка
+
+| Путь | Назначение |
+|------|------------|
+| `testdata/config/test-config.json` | HTTP-коды, сообщения, id, `stubResources`, `wiremockBodyFiles` |
+| `testdata/cases/{products,carts,users}/` | JSON на `@Test`: имя файла = имя метода (или атрибут `file`) |
+| `testdata/stubs/` | Тела, которые читает `TestDataReader` по `stubResources` |
+| `testdata/auth/` | Сценарии логина для `@MethodSource`, не для `@TestDataDirectory` |
+| `src/test/resources/__files/` | Body files WireMock; имя файла — в `wiremockBodyFiles` |
+| `src/test/resources/mappings/` | Статические mappings. Сейчас только `GET /products/categories` |
+
+Корень файлов WireMock — `src/test/resources` относительно рабочей директории (`BaseWireMockTest`). В Docker `WORKDIR` — корень проекта.
+
+## Добавление нового теста
+
+1. Метод `void shouldDoSomething(...)` + `@TestDataDirectory("testdata/cases/...")`
+2. Файл `shouldDoSomething.json` в той же папке (`file` переопределяет имя без `.json`)
+3. При необходимости — запись в `test-config.json` и expectation-класс в `data/expectations/`
+4. Ответ-заглушка: classpath в `testdata/stubs/` + `stubResources`, либо `__files` + `wiremockBodyFiles`
+
+## JSON
+
+- UTF-8. Параметры метода заполняет `TestDataExtension`, для имён нужен `-parameters`
+- Один параметр — весь документ: объект или массив (`shouldReturnCategories.json`)
+- Несколько параметров — объект, поля = имена параметров (`requestBody`, `expected`, `query`, `updateBody`)

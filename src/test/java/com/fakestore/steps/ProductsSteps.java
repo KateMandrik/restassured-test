@@ -16,20 +16,34 @@ import com.fakestore.helpers.WireMockVerifications;
 import com.fakestore.models.Product;
 import com.fakestore.stubs.FakeStoreStubs;
 import com.fakestore.stubs.ProductStubs;
+import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
 
 import java.util.List;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static org.hamcrest.Matchers.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.is;
 
 public class ProductsSteps {
 
     private final FakeStoreApiClient apiClient;
     private final WireMockExtension wireMock;
     private final TestConfig config;
+    private Response response;
+    private Response patchedResponse;
+    private Product product;
+    private List<String> categories;
 
     public ProductsSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock, TestConfig config) {
         this.apiClient = apiClient;
@@ -43,12 +57,12 @@ public class ProductsSteps {
     }
 
     @Step("Выполняем GET /products")
-    public Response getAllProducts() {
-        return apiClient.getAllProducts();
+    public void getAllProducts() {
+        response = apiClient.getAllProducts();
     }
 
     @Step("Проверяем список товаров")
-    public void assertProductsList(Response response, ProductsListExpectation expected) {
+    public void assertProductsList(ProductsListExpectation expected) {
         ResponseAssertions.assertProductsList(response, expected);
         WireMockVerifications.verifyGet(wireMock, expected.getWiremockGetCount(), expected.getWiremockPath());
     }
@@ -59,8 +73,8 @@ public class ProductsSteps {
     }
 
     @Step("Выполняем GET /products/{id}")
-    public Product getProductById(int productId) {
-        return apiClient.getProductById(productId)
+    public void getProductById(int productId) {
+        product = apiClient.getProductById(productId)
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
                 .extract()
@@ -68,25 +82,24 @@ public class ProductsSteps {
     }
 
     @Step("Проверяем карточку товара")
-    public void assertProductDetail(Product product, ProductDetailExpectation expected) {
+    public void assertProductDetail(ProductDetailExpectation expected) {
         ResponseAssertions.assertProductDetail(product, expected);
         WireMockVerifications.verifyGet(wireMock, expected.getWiremockPath());
     }
 
     @Step("Выполняем GET /products/categories")
-    public List<String> getCategories(int expectedCount) {
-        return apiClient.getCategories()
+    public void getCategories() {
+        categories = apiClient.getCategories()
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
-                .body("size()", equalTo(expectedCount))
                 .extract()
                 .jsonPath()
                 .getList("$", String.class);
     }
 
     @Step("Проверяем список категорий")
-    public void assertCategories(List<String> actual, List<String> expected) {
-        ResponseAssertions.assertCategories(actual, expected);
+    public void assertCategories(List<String> expectedCategories) {
+        ResponseAssertions.assertCategories(categories, expectedCategories);
     }
 
     @Step("Подготавливаем заглушку GET /products с query-параметрами")
@@ -95,16 +108,20 @@ public class ProductsSteps {
     }
 
     @Step("Выполняем GET /products с query-параметрами")
-    public void getProductsWithQuery(ProductQueryParams query, ProductsQueryExpectation expected) {
-        apiClient.getProductsWithParams(query.asMap())
-                .then()
+    public void getProductsWithQuery(ProductQueryParams query) {
+        response = apiClient.getProductsWithParams(query.asMap());
+    }
+
+    @Step("Проверяем отфильтрованный каталог")
+    public void assertFilteredProducts(ProductQueryParams query, ProductsQueryExpectation expected) {
+        response.then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("size()", equalTo(expected.getResultSize()))
                 .body("id", contains(expected.getProductIds().toArray(Integer[]::new)));
 
         wireMock.verify(getRequestedFor(urlPathEqualTo(expected.getWiremockPath()))
-                .withQueryParam("limit", equalTo(String.valueOf(query.getLimit())))
-                .withQueryParam("sort", equalTo(query.getSort())));
+                .withQueryParam("limit", WireMock.equalTo(String.valueOf(query.getLimit())))
+                .withQueryParam("sort", WireMock.equalTo(query.getSort())));
     }
 
     @Step("Подготавливаем заглушку POST /products")
@@ -113,63 +130,74 @@ public class ProductsSteps {
     }
 
     @Step("Выполняем POST /products")
-    public Product createProduct(Product body, ProductCreatedExpectation expected) {
-        return apiClient.createProduct(body)
+    public void createProduct(Product requestBody) {
+        product = apiClient.createProduct(requestBody)
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
-                .body("id", equalTo(expected.getResponseId()))
                 .extract()
                 .as(Product.class);
     }
 
     @Step("Проверяем ответ и запрос создания товара")
-    public void assertProductCreated(Product created, ProductCreatedExpectation expected) {
-        ResponseAssertions.assertProductCreated(created, expected);
+    public void assertProductCreated(ProductCreatedExpectation expected) {
+        ResponseAssertions.assertProductCreated(product, expected);
         wireMock.verify(postRequestedFor(urlEqualTo(expected.getWiremockPostPath()))
                 .withHeader("Content-Type", containing("application/json"))
-                .withRequestBody(matchingJsonPath("$.title", equalTo(expected.getTitle())))
-                .withRequestBody(matchingJsonPath("$.category", equalTo(expected.getCategory()))));
+                .withRequestBody(matchingJsonPath("$.title", WireMock.equalTo(expected.getTitle())))
+                .withRequestBody(matchingJsonPath("$.category", WireMock.equalTo(expected.getCategory()))));
     }
 
-    @Step("Подготавливаем заглушки PUT/PATCH для товара {productId}")
-    public void stubUpdateProduct(int productId) {
-        ProductStubs.stubUpdateProduct(wireMock, config, productId);
-        ProductStubs.stubPatchProduct(wireMock, config, productId);
+    @Step("Подготавливаем заглушки PUT/PATCH для товара")
+    public void stubUpdateProduct(ProductUpdateExpectation updateExpected) {
+        ProductStubs.stubUpdateProduct(wireMock, config, updateExpected.getProductId());
+        ProductStubs.stubPatchProduct(wireMock, config, updateExpected.getProductId());
     }
 
-    @Step("Выполняем PUT /products/{productId}")
-    public void updateProduct(int productId, Product body, ProductUpdateExpectation expected) {
-        apiClient.updateProduct(productId, body)
-                .then()
+    @Step("Выполняем PUT /products/{id}")
+    public void updateProduct(Product updateBody, ProductUpdateExpectation updateExpected) {
+        response = apiClient.updateProduct(updateExpected.getProductId(), updateBody);
+    }
+
+    @Step("Проверяем ответ PUT /products/{id}")
+    public void assertProductUpdated(ProductUpdateExpectation updateExpected) {
+        response.then()
                 .statusCode(config.getHttpStatus().getOk())
-                .body("title", is(expected.getTitle()))
-                .body("price", is((float) expected.getPrice()));
+                .body("title", is(updateExpected.getTitle()))
+                .body("price", equalTo((float) updateExpected.getPrice()));
     }
 
-    @Step("Выполняем PATCH /products/{productId}")
-    public void patchProduct(int productId, ProductPatchPayload patch) {
-        apiClient.patchProduct(productId, patch.asMap())
-                .then()
+    @Step("Выполняем PATCH /products/{id}")
+    public void patchProduct(ProductPatchPayload patchBody, ProductUpdateExpectation updateExpected) {
+        patchedResponse = apiClient.patchProduct(updateExpected.getProductId(), patchBody.asMap());
+    }
+
+    @Step("Проверяем ответ PATCH /products/{id}")
+    public void assertProductPatched(ProductPatchPayload patchBody) {
+        patchedResponse.then()
                 .statusCode(config.getHttpStatus().getOk())
-                .body("price", is((float) patch.getPrice()));
+                .body("price", equalTo((float) patchBody.getPrice()));
     }
 
     @Step("Проверяем вызовы PUT и PATCH")
-    public void verifyUpdateAndPatch(int productId, ProductPatchPayload patch) {
-        WireMockVerifications.verifyPut(wireMock, "/products/" + productId);
+    public void verifyUpdateAndPatch(ProductUpdateExpectation updateExpected, ProductPatchPayload patchBody) {
+        WireMockVerifications.verifyPut(wireMock, "/products/" + updateExpected.getProductId());
         WireMockVerifications.verifyPatchWithPrice(
-                wireMock, "/products/" + productId, String.valueOf(patch.getPrice()));
+                wireMock, "/products/" + updateExpected.getProductId(), String.valueOf(patchBody.getPrice()));
     }
 
-    @Step("Подготавливаем заглушку DELETE /products/{productId}")
-    public void stubDeleteProduct(int productId) {
-        ProductStubs.stubDeleteProduct(wireMock, config, productId);
+    @Step("Подготавливаем заглушку DELETE /products/{id}")
+    public void stubDeleteProduct(ProductDeleteExpectation expected) {
+        ProductStubs.stubDeleteProduct(wireMock, config, expected.getProductId());
     }
 
-    @Step("Выполняем DELETE /products/{productId}")
+    @Step("Выполняем DELETE /products/{id}")
     public void deleteProduct(ProductDeleteExpectation expected) {
-        apiClient.deleteProduct(expected.getProductId())
-                .then()
+        response = apiClient.deleteProduct(expected.getProductId());
+    }
+
+    @Step("Проверяем удаление товара")
+    public void assertProductDeleted(ProductDeleteExpectation expected) {
+        response.then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("id", equalTo(expected.getResponseId()));
         WireMockVerifications.verifyDelete(wireMock, expected.getWiremockDeletePath());
@@ -180,10 +208,14 @@ public class ProductsSteps {
         FakeStoreStubs.stubGetProductNotFound(wireMock, config, productId);
     }
 
-    @Step("Запрашиваем несуществующий товар {productId}")
-    public void getProductExpectingNotFound(int productId) {
-        apiClient.getProductById(productId)
-                .then()
+    @Step("Выполняем GET /products/{productId}")
+    public void requestProductById(int productId) {
+        response = apiClient.getProductById(productId);
+    }
+
+    @Step("Проверяем ответ 404 для товара {productId}")
+    public void assertProductNotFound(int productId) {
+        response.then()
                 .statusCode(config.getHttpStatus().getNotFound())
                 .body("error", is(config.getMessages().getProductNotFound()))
                 .body("id", is(productId));
@@ -194,10 +226,14 @@ public class ProductsSteps {
         ProductStubs.stubBrokenCategory(wireMock, config, expected.getCategory());
     }
 
-    @Step("Запрашиваем товары проблемной категории")
-    public void getProductsByCategoryExpectingError(ProductServerErrorExpectation expected) {
-        apiClient.getProductsByCategory(expected.getCategory())
-                .then()
+    @Step("Выполняем GET /products/category/{category}")
+    public void getProductsByCategory(ProductServerErrorExpectation expected) {
+        response = apiClient.getProductsByCategory(expected.getCategory());
+    }
+
+    @Step("Проверяем ошибку выборки по категории")
+    public void assertCategoryServerError(ProductServerErrorExpectation expected) {
+        response.then()
                 .statusCode(expected.getStatus())
                 .time(greaterThanOrEqualTo((long) expected.getMinDelayMs()))
                 .body("message", is(expected.getMessage()));

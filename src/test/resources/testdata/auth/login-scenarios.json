@@ -18,5 +18,15 @@
     },
     "stubPassword": "83r5^_",
     "expectedToken": "valid-token"
+  },
+  {
+    "caseName": "пустой пароль → 401",
+    "successful": false,
+    "login": {
+      "username": "mor_2314",
+      "password": ""
+    },
+    "stubPassword": "83r5^_",
+    "expectedToken": "valid-token"
   }
 ]

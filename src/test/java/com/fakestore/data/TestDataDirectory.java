@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * Каталог с JSON для тестового метода. Имя файла по умолчанию — имя метода ({@code shouldCreateProduct.json}).
- * Несколько параметров — один JSON-объект с полями по именам параметров метода.
+ * Один параметр — весь документ. Несколько параметров — поля JSON с теми же именами.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

@@ -21,42 +21,38 @@ import java.util.stream.Stream;
 @Tag("mock")
 @Epic("Fake Store API")
 @Feature("Аутентификация и пользователи")
-@DisplayName("Fake Store API — Auth & Users (WireMock + REST Assured)")
+@DisplayName("Вход и пользователи")
 class AuthAndUsersApiTest extends BaseWireMockTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("loginScenarios")
-    @Story("POST /auth/login")
-    @DisplayName("Авторизация: успех и отказ")
+    @Story("Вход")
+    @DisplayName("Пользователь входит в систему")
     void shouldAuthenticate(LoginScenario scenario) {
-        steps.auth.stubLoginEndpoints(scenario);
-
-        if (scenario.isSuccessful()) {
-            var response = steps.auth.login(scenario.getLogin());
-            steps.auth.assertLoginSuccess(response, scenario);
-        } else {
-            steps.auth.loginExpectingUnauthorized(scenario.getLogin());
-        }
+        auth.stubLoginEndpoints(scenario);
+        auth.login(scenario);
+        auth.assertLogin(scenario);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/users")
-    @Story("GET /users/{id}")
-    @DisplayName("Профиль пользователя с вложенными объектами")
+    @Story("Профиль")
+    @DisplayName("Клиент открывает профиль пользователя")
     void shouldReturnUserById(UserProfileExpectation expected) {
-        steps.users.stubGetUser(expected.getId());
-        User user = steps.users.getUserById(expected.getId());
-        steps.users.assertUserProfile(user, expected);
+        users.stubGetUser(expected);
+        users.getUserById(expected);
+        users.assertUserProfile(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/users")
-    @Story("POST /users")
-    @DisplayName("Создание пользователя")
+    @Story("Регистрация")
+    @DisplayName("Клиент регистрирует пользователя")
     void shouldCreateUser(User requestBody, UserCreatedExpectation expected) {
-        steps.users.stubCreateUser(requestBody.getUsername());
-        steps.users.createUser(requestBody, expected);
-        steps.users.verifyCreateUserRequest(expected);
+        users.stubCreateUser(requestBody);
+        users.createUser(requestBody);
+        users.assertUserCreated(expected);
+        users.verifyCreateUserRequest(expected);
     }
 
     static Stream<LoginScenario> loginScenarios() {
