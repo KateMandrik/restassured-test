@@ -1,0 +1,33 @@
+---
+description: Fake Store API autotests — стек, структура, запуск
+alwaysApply: true
+---
+
+# Fake Store API autotests
+
+Java 17, JUnit 5, REST Assured, WireMock, Allure, Maven. Репозиторий — только API-автотесты (не production-код).
+
+## Пакеты (`src/test/java/com/fakestore/`)
+
+- `base/` — шаблон `BaseApiTest`; mock (`BaseWireMockTest`) и live (`BaseLiveTest`, `-Dfakestore.baseUrl`)
+- `client/` — `FakeStoreApiClient`, spec собирает `ApiClientFactory` (Allure, лог, журнал запросов)
+- `steps/` — `products`, `carts`, `auth`, `users`. Тест получает параметры из JSON и передаёт их в шаги. `@Step` на русском
+- `helpers/` — переиспользуемые assert и verify WireMock
+- `stubs/` — заглушки: classpath (`stubResources`) и `__files` (`wiremockBodyFiles`)
+- `data/` — `TestConfig`, `TestDataDirectory`, `TestDataExtension`, expectations (не доменные модели)
+- `models/` — `Product`, `Cart`, `User`, `LoginRequest`, `LoginResponse`
+- `tests/mock/` — `@Tag("mock")`, наследники `BaseWireMockTest`
+- `tests/live/` — `@Tag("live")`, наследники `BaseLiveTest`
+
+## Запуск
+
+- `mvn test` — mock (профиль по умолчанию, exclude `live`)
+- `mvn test -Plive` — live (exclude `mock`)
+- `mvn allure:serve` — отчёт
+- Docker: `docker build -t fakestore-api-tests .`, затем `docker run --rm fakestore-api-tests`
+- CI: GitHub Actions на `push` и `pull_request`, в контейнере гоняется mock-профиль
+
+## Язык
+
+- Шаги Allure и `@DisplayName` — **русский**
+- Имена классов и методов — английский (JUnit/Java convention)

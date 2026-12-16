@@ -12,6 +12,7 @@ import com.fakestore.models.Cart;
 import com.fakestore.stubs.CartStubs;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.qameta.allure.Step;
+import io.restassured.response.Response;
 
 import static org.hamcrest.Matchers.equalTo;
 
@@ -20,6 +21,9 @@ public class CartsSteps {
     private final FakeStoreApiClient apiClient;
     private final WireMockExtension wireMock;
     private final TestConfig config;
+    private Cart[] carts;
+    private Cart created;
+    private Response response;
 
     public CartsSteps(FakeStoreApiClient apiClient, WireMockExtension wireMock, TestConfig config) {
         this.apiClient = apiClient;
@@ -33,29 +37,33 @@ public class CartsSteps {
     }
 
     @Step("Выполняем GET /carts")
-    public Cart[] getAllCarts(CartListExpectation expected) {
-        return apiClient.getAllCarts()
+    public void getAllCarts() {
+        carts = apiClient.getAllCarts()
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
-                .body("size()", equalTo(expected.getListSize()))
                 .extract()
                 .as(Cart[].class);
     }
 
     @Step("Проверяем данные корзины в списке")
-    public void assertCartInList(Cart[] carts, CartListExpectation expected) {
+    public void assertCartInList(CartListExpectation expected) {
+        ResponseAssertions.assertCartListSize(carts.length, expected);
         ResponseAssertions.assertCartInList(carts[0], expected);
     }
 
     @Step("Подготавливаем заглушку GET /carts/user/{userId}")
-    public void stubGetCartsByUser(int userId) {
-        CartStubs.stubGetCartsByUser(wireMock, config, userId);
+    public void stubGetCartsByUser(CartByUserExpectation expected) {
+        CartStubs.stubGetCartsByUser(wireMock, config, expected.getUserId());
     }
 
     @Step("Выполняем GET /carts/user/{userId}")
     public void getCartsByUser(CartByUserExpectation expected) {
-        apiClient.getCartsByUserId(expected.getUserId())
-                .then()
+        response = apiClient.getCartsByUserId(expected.getUserId());
+    }
+
+    @Step("Проверяем корзины пользователя")
+    public void assertCartsByUser(CartByUserExpectation expected) {
+        response.then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("[0].id", equalTo(expected.getCartId()))
                 .body("[0].userId", equalTo(expected.getUserId()))
@@ -64,13 +72,13 @@ public class CartsSteps {
     }
 
     @Step("Подготавливаем заглушку POST /carts")
-    public void stubCreateCart() {
-        CartStubs.stubCreateCart(wireMock, config);
+    public void stubCreateCart(Cart requestBody) {
+        CartStubs.stubCreateCart(wireMock, config, requestBody);
     }
 
     @Step("Выполняем POST /carts")
-    public Cart createCart(Cart body) {
-        return apiClient.createCart(body)
+    public void createCart(Cart requestBody) {
+        created = apiClient.createCart(requestBody)
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
                 .extract()
@@ -78,20 +86,24 @@ public class CartsSteps {
     }
 
     @Step("Проверяем созданную корзину")
-    public void assertCartCreated(Cart created, CartCreatedExpectation expected) {
+    public void assertCartCreated(CartCreatedExpectation expected) {
         ResponseAssertions.assertCartCreated(created, expected);
         WireMockVerifications.verifyPost(wireMock, expected.getWiremockPostCount(), expected.getWiremockPostPath());
     }
 
     @Step("Подготавливаем заглушку DELETE /carts/{cartId}")
-    public void stubDeleteCart(int cartId) {
-        CartStubs.stubDeleteCart(wireMock, config, cartId);
+    public void stubDeleteCart(CartDeleteExpectation expected) {
+        CartStubs.stubDeleteCart(wireMock, config, expected.getCartId());
     }
 
     @Step("Выполняем DELETE /carts/{cartId}")
     public void deleteCart(CartDeleteExpectation expected) {
-        apiClient.deleteCart(expected.getCartId())
-                .then()
+        response = apiClient.deleteCart(expected.getCartId());
+    }
+
+    @Step("Проверяем удаление корзины")
+    public void assertCartDeleted(CartDeleteExpectation expected) {
+        response.then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("id", equalTo(expected.getResponseId()));
         WireMockVerifications.verifyDelete(wireMock, expected.getWiremockDeletePath());

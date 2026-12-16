@@ -7,6 +7,7 @@ public class CartCreatedExpectation {
     private int id;
     private int userId;
     private int productLineCount;
+    private int totalQuantity;
     private String wiremockPostPath;
     private int wiremockPostCount;
 
@@ -20,6 +21,10 @@ public class CartCreatedExpectation {
 
     public int getProductLineCount() {
         return productLineCount;
+    }
+
+    public int getTotalQuantity() {
+        return totalQuantity;
     }
 
     public String getWiremockPostPath() {

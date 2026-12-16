@@ -11,19 +11,19 @@ import org.junit.jupiter.api.Test;
 @Tag("live")
 @Epic("Fake Store API")
 @Feature("Дымовые тесты на реальном API")
-@DisplayName("Fake Store API — Live Smoke Tests (https://fakestoreapi.com)")
+@DisplayName("Live smoke (fakestoreapi.com)")
 class FakeStoreLiveSmokeTest extends BaseLiveTest {
 
     @Test
-    @Story("GET /products")
-    @DisplayName("Live: каталог товаров доступен")
+    @Story("Каталог")
+    @DisplayName("На проде доступен каталог товаров")
     void shouldReturnProductsFromLiveApi() {
         liveSteps.getProducts();
     }
 
     @Test
-    @Story("GET /products/categories")
-    @DisplayName("Live: категории доступны")
+    @Story("Категории")
+    @DisplayName("На проде доступны категории")
     void shouldReturnCategoriesFromLiveApi() {
         liveSteps.getCategories();
     }

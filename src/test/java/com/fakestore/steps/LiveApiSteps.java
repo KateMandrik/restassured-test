@@ -1,6 +1,7 @@
 package com.fakestore.steps;
 
 import com.fakestore.client.FakeStoreApiClient;
+import com.fakestore.client.LiveCalls;
 import com.fakestore.data.TestConfig;
 import io.qameta.allure.Step;
 
@@ -18,7 +19,7 @@ public class LiveApiSteps {
 
     @Step("Выполняем GET /products на реальном API")
     public void getProducts() {
-        apiClient.getAllProducts()
+        LiveCalls.get(apiClient::getAllProducts)
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("size()", greaterThan(0))
@@ -28,7 +29,7 @@ public class LiveApiSteps {
 
     @Step("Выполняем GET /products/categories на реальном API")
     public void getCategories() {
-        apiClient.getCategories()
+        LiveCalls.get(apiClient::getCategories)
                 .then()
                 .statusCode(config.getHttpStatus().getOk())
                 .body("size()", greaterThanOrEqualTo(config.getLive().getMinCategoriesCount()));

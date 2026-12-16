@@ -14,8 +14,12 @@ import io.restassured.response.Response;
 
 import java.util.List;
 
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public final class ResponseAssertions {
 
@@ -34,7 +38,7 @@ public final class ResponseAssertions {
                 .contentType(containsString("application/json"))
                 .body("size()", equalTo(expected.getListSize()))
                 .body("[0].id", equalTo(expected.getFirstProductId()))
-                .body("[0].rating.rate", equalTo((float) expected.getFirstProductRating()));
+                .body("[0].rating.rate", closeTo(expected.getFirstProductRating(), 0.001));
 
         Product[] products = response.as(Product[].class);
         assertEquals(expected.getListSize(), products.length);
@@ -54,13 +58,21 @@ public final class ResponseAssertions {
 
     @Step("Проверяем список категорий товаров")
     public static void assertCategories(List<String> categories, List<String> expected) {
-        assertTrue(categories.containsAll(expected));
+        assertEquals(expected, categories);
     }
 
     @Step("Проверяем созданный товар по ожиданиям из resources")
     public static void assertProductCreated(Product created, ProductCreatedExpectation expected) {
-        assertEquals(expected.getTitle(), created.getTitle());
-        assertEquals(expected.getPrice(), created.getPrice());
+        assertAll(
+                () -> assertEquals(expected.getResponseId(), created.getId()),
+                () -> assertEquals(expected.getTitle(), created.getTitle()),
+                () -> assertEquals(expected.getPrice(), created.getPrice())
+        );
+    }
+
+    @Step("Проверяем число корзин в списке")
+    public static void assertCartListSize(int actualSize, CartListExpectation expected) {
+        assertEquals(expected.getListSize(), actualSize);
     }
 
     @Step("Проверяем корзину в списке по ожиданиям из resources")
@@ -75,7 +87,8 @@ public final class ResponseAssertions {
         assertAll(
                 () -> assertEquals(expected.getId(), created.getId()),
                 () -> assertEquals(expected.getUserId(), created.getUserId()),
-                () -> assertEquals(expected.getProductLineCount(), created.getProducts().size())
+                () -> assertEquals(expected.getProductLineCount(), CartLines.lineCount(created)),
+                () -> assertEquals(expected.getTotalQuantity(), CartLines.totalQuantity(created))
         );
     }
 

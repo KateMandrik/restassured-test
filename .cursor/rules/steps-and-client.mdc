@@ -1,0 +1,33 @@
+---
+description: Steps, client, stubs — без хардкода
+globs: src/test/java/com/fakestore/steps/**/*.java,src/test/java/com/fakestore/client/**/*.java,src/test/java/com/fakestore/stubs/**/*.java,src/test/java/com/fakestore/helpers/**/*.java
+alwaysApply: false
+---
+
+# Слои steps / client / stubs
+
+## Client
+
+- Все запросы через `FakeStoreApiClient`
+- Spec собирает только `ApiClientFactory`: `AllureRestAssured`, `RequestLoggingFilter`, `ResponseLoggingFilter` (`LogDetail.ALL`)
+- Эти фильтры не удалять. Живые GET при обрыве или 5xx повторяет `LiveCalls`
+
+## Steps
+
+- Один публичный метод = одно действие или одна проверка, `@Step` на русском
+- HTTP-коды, тексты ошибок, id сущностей — из `TestConfig.get()`, не литералы в коде
+- Проверки по DTO из `data.expectations.*`, делегировать в `ResponseAssertions` где уместно
+- Имена: `stub*`, `get*` / `create*` / `update*` / `patch*` / `delete*` / `login*`, `assert*` / `verify*`
+
+## Stubs
+
+- Classpath: `TestDataReader` + `test-config.json` → `stubResources`, через `WireMockResponses`
+- Body file: `wiremockBodyFiles` + `stubJsonGetFromBodyFile` (файлы лежат в `__files/`)
+- `GET /products/categories` обслуживает статический `mappings/categories-mapping.json` — не дублировать его программным stub
+- Переиспользовать `WireMockResponses` (GET/POST/PUT/PATCH/DELETE, query)
+- Не дублировать большие JSON-тела в Java-строках
+
+## Запрещено
+
+- Монолитные методы вида `verifyWholeFeature()` в steps
+- Дублировать ожидания (цифры, пути) в steps, если они уже в JSON expectations

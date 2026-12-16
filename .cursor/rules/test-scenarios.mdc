@@ -1,0 +1,37 @@
+---
+description: Как писать тесты — шаги и параметры из JSON
+globs: src/test/java/com/fakestore/tests/**/*.java,src/test/java/com/fakestore/base/**/*.java
+alwaysApply: false
+---
+
+# Тесты по шагам
+
+Параметры метода приходят из JSON (`@TestDataDirectory`). Тест передаёт их в шаги и не хранит `Response`.
+
+```java
+@Test
+@TestDataDirectory("testdata/cases/products")
+@DisplayName("Клиент обновляет товар (PUT и PATCH)")
+void shouldUpdateProduct(
+        Product updateBody,
+        ProductUpdateExpectation updateExpected,
+        ProductPatchPayload patchBody) {
+    products.stubUpdateProduct(updateExpected);
+    products.updateProduct(updateBody, updateExpected);
+    products.patchProduct(patchBody, updateExpected);
+    products.assertProductUpdated(updateExpected);
+    products.assertProductPatched(patchBody);
+    products.verifyUpdateAndPatch(updateExpected, patchBody);
+}
+```
+
+## Правила
+
+- Mock: `@Tag("mock")` и `extends BaseWireMockTest`. Live: `@Tag("live")` и `extends BaseLiveTest`
+- Вызовы `products` / `carts` / `auth` / `users`, не `steps.*` и не `given` / `when` / `then`
+- Имена параметров = поля JSON. Один параметр — весь документ, в том числе массив
+- Логин и missing id — `@ParameterizedTest` + `@MethodSource`
+
+## Теги
+
+- `@Tag("mock")` / `@Tag("live")` обязательны: профили Maven исключают группы `live` и `mock`

@@ -17,44 +17,46 @@ import org.junit.jupiter.api.Test;
 @Tag("mock")
 @Epic("Fake Store API")
 @Feature("Корзины (Carts)")
-@DisplayName("Fake Store API — Carts (WireMock + REST Assured)")
+@DisplayName("Корзины")
 class CartsApiTest extends BaseWireMockTest {
 
     @Test
     @TestDataDirectory("testdata/cases/carts")
-    @Story("GET /carts")
-    @DisplayName("Список корзин")
+    @Story("Список корзин")
+    @DisplayName("Клиент получает список корзин")
     void shouldReturnCartList(CartListExpectation expected) {
-        steps.carts.stubGetAllCarts();
-        Cart[] carts = steps.carts.getAllCarts(expected);
-        steps.carts.assertCartInList(carts, expected);
+        carts.stubGetAllCarts();
+        carts.getAllCarts();
+        carts.assertCartInList(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/carts")
-    @Story("GET /carts/user/{userId}")
-    @DisplayName("Корзины пользователя")
+    @Story("Корзины пользователя")
+    @DisplayName("Клиент смотрит корзины пользователя")
     void shouldReturnCartsByUser(CartByUserExpectation expected) {
-        steps.carts.stubGetCartsByUser(expected.getUserId());
-        steps.carts.getCartsByUser(expected);
+        carts.stubGetCartsByUser(expected);
+        carts.getCartsByUser(expected);
+        carts.assertCartsByUser(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/carts")
-    @Story("POST /carts")
-    @DisplayName("Создание корзины")
+    @Story("Создание корзины")
+    @DisplayName("Клиент создаёт корзину")
     void shouldCreateCart(Cart requestBody, CartCreatedExpectation expected) {
-        steps.carts.stubCreateCart();
-        Cart created = steps.carts.createCart(requestBody);
-        steps.carts.assertCartCreated(created, expected);
+        carts.stubCreateCart(requestBody);
+        carts.createCart(requestBody);
+        carts.assertCartCreated(expected);
     }
 
     @Test
     @TestDataDirectory("testdata/cases/carts")
-    @Story("DELETE /carts")
-    @DisplayName("Удаление корзины")
+    @Story("Удаление корзины")
+    @DisplayName("Клиент удаляет корзину")
     void shouldDeleteCart(CartDeleteExpectation expected) {
-        steps.carts.stubDeleteCart(expected.getCartId());
-        steps.carts.deleteCart(expected);
+        carts.stubDeleteCart(expected);
+        carts.deleteCart(expected);
+        carts.assertCartDeleted(expected);
     }
 }
